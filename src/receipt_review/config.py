@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 
 class Settings(BaseModel):
-    extraction_model: str = Field(default="gpt-5.4-nano")
+    extraction_model: str = Field(default="gpt-5.4-mini")
     audit_model: str = Field(default="gpt-5.4-mini")
     openai_api_key: str | None = None
 
@@ -19,7 +19,7 @@ def load_settings() -> Settings:
             load_dotenv(env_path, override=False)
 
     return Settings(
-        extraction_model=os.getenv("RECEIPT_EXTRACTION_MODEL", "gpt-5.4-nano"),
+        extraction_model=os.getenv("RECEIPT_EXTRACTION_MODEL", "gpt-5.4-mini"),
         audit_model=os.getenv("RECEIPT_AUDIT_MODEL", "gpt-5.4-mini"),
         openai_api_key=os.getenv("OPENAI_API_KEY"),
     )
