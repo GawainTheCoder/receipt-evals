@@ -60,6 +60,9 @@ class AuditDecision(StrictModel):
             "item_extraction_warning",
         )
     )
+    # Data-quality signal, not a policy flag: extraction could not visually
+    # confirm or deny whether a handwritten X is present.
+    handwritten_x_uncertain: bool = False
     reasoning: str
     needs_audit: bool
 

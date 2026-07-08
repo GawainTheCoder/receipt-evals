@@ -14,18 +14,24 @@ from receipt_review.graders import RECEIPT_GRADERS, grade_receipt
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp")
 LINE_ITEM_WARNING_FIELD = "line_item_extraction_warning"
 LEGACY_LINE_ITEM_WARNING_FIELD = "item_extraction_warning"
+HANDWRITTEN_X_UNCERTAIN_FIELD = "handwritten_x_uncertain"
 
 
 def read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def normalize_audit_fields(audit: dict[str, Any] | None) -> dict[str, Any] | None:
+def normalize_audit_fields(
+    audit: dict[str, Any] | None,
+    extraction: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
     if audit is None:
         return None
     normalized = dict(audit)
     if LINE_ITEM_WARNING_FIELD not in normalized and LEGACY_LINE_ITEM_WARNING_FIELD in normalized:
         normalized[LINE_ITEM_WARNING_FIELD] = normalized[LEGACY_LINE_ITEM_WARNING_FIELD]
+    if HANDWRITTEN_X_UNCERTAIN_FIELD not in normalized and extraction is not None:
+        normalized[HANDWRITTEN_X_UNCERTAIN_FIELD] = extraction.get("handwritten_x_present") is None
     if isinstance(normalized.get("reasoning"), str):
         normalized["reasoning"] = re.sub(
             rf"(?<![A-Za-z0-9_]){LEGACY_LINE_ITEM_WARNING_FIELD}(?![A-Za-z0-9_])",
@@ -73,14 +79,68 @@ def parse_review_source(value: str) -> tuple[str, Path]:
     return value, Path(value)
 
 
-def default_review_sources(runs_dir: Path = Path("outputs/runs")) -> list[tuple[str, Path]]:
-    """Current reviews plus every saved run snapshot under outputs/runs/."""
+def reference_label_from_path(path: Path) -> str:
+    name = path.name
+    if name == "train_reference":
+        return "train"
+    if name.endswith("-reference"):
+        return name.removesuffix("-reference")
+    return name
 
-    sources = [("current", Path("outputs/reviews"))]
+
+def parse_reference_source(value: str) -> tuple[str, Path]:
+    """Parse a --reference-dir value of the form 'label=path' or plain 'path'."""
+
+    label, separator, path = value.partition("=")
+    if separator and label and "/" not in label:
+        return label, Path(path)
+    path_obj = Path(value)
+    return reference_label_from_path(path_obj), path_obj
+
+
+def default_reference_sources(outputs_dir: Path = Path("outputs")) -> list[tuple[str, Path]]:
+    """Train references plus batch references named outputs/<label>-reference."""
+
+    sources: list[tuple[str, Path]] = []
+    train_reference_dir = outputs_dir / "train_reference"
+    if (train_reference_dir / "extraction").is_dir():
+        sources.append(("train", train_reference_dir))
+
+    if outputs_dir.is_dir():
+        for reference_dir in sorted(outputs_dir.glob("*-reference")):
+            if (reference_dir / "extraction").is_dir():
+                sources.append((reference_label_from_path(reference_dir), reference_dir))
+    return sources
+
+
+def default_review_sources(
+    runs_dir: Path = Path("outputs/runs"),
+    outputs_dir: Path = Path("outputs"),
+) -> list[tuple[str, Path]]:
+    """Current reviews, saved run snapshots, and direct batch output directories."""
+
+    sources = [("current", outputs_dir / "reviews")]
     if runs_dir.is_dir():
         for snapshot_dir in sorted(runs_dir.iterdir()):
             if (snapshot_dir / "audit_results").is_dir():
                 sources.append((snapshot_dir.name, snapshot_dir))
+    if outputs_dir.is_dir():
+        ignored_names = {
+            "cache",
+            "evaluations",
+            "review_viewer",
+            "reviews",
+            "runs",
+            "train_assessments",
+            "train_reference",
+        }
+        for output_dir in sorted(outputs_dir.iterdir()):
+            if not output_dir.is_dir():
+                continue
+            if output_dir.name in ignored_names or output_dir.name.endswith("-reference"):
+                continue
+            if (output_dir / "extraction").is_dir() and (output_dir / "audit_results").is_dir():
+                sources.append((output_dir.name, output_dir))
     return sources
 
 
@@ -101,7 +161,7 @@ def matching_review_runs(
 
         audit_path = audit_dir / extraction_path.name
         system_extraction = read_json(extraction_path)
-        system_audit = normalize_audit_fields(read_json(audit_path)) if audit_path.exists() else None
+        system_audit = normalize_audit_fields(read_json(audit_path), system_extraction) if audit_path.exists() else None
         grades = (
             grade_receipt(
                 reference_audit=reference_audit,
@@ -138,11 +198,54 @@ def copy_number_from_stem(stem: str) -> int:
 
 def build_manifest(
     *,
-    reference_dir: Path,
+    reference_sources: list[tuple[str, Path]],
     review_sources: list[tuple[str, Path]],
     image_dirs: list[Path],
     output_file: Path,
 ) -> dict[str, Any]:
+    if not reference_sources:
+        raise FileNotFoundError("No reference directories found. Expected outputs/train_reference or outputs/*-reference.")
+
+    include_source_in_label = len(reference_sources) > 1
+    receipts = []
+    for reference_label, reference_dir in reference_sources:
+        receipts.extend(
+            build_reference_receipts(
+                reference_label=reference_label,
+                reference_dir=reference_dir,
+                review_sources=review_sources,
+                image_dirs=image_dirs,
+                output_file=output_file,
+                include_source_in_label=include_source_in_label,
+            )
+        )
+
+    return {
+        "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "referenceDir": reference_sources[0][1].as_posix(),
+        "referenceSources": [
+            {"label": source_label, "path": source_dir.as_posix()}
+            for source_label, source_dir in reference_sources
+        ],
+        "reviewSources": [
+            {"label": source_label, "path": source_dir.as_posix()}
+            for source_label, source_dir in review_sources
+        ],
+        "imageDirs": [path.as_posix() for path in image_dirs],
+        "graders": [{"name": grader.name, "comment": grader.comment} for grader in RECEIPT_GRADERS],
+        "receipts": receipts,
+    }
+
+
+def build_reference_receipts(
+    *,
+    reference_label: str,
+    reference_dir: Path,
+    review_sources: list[tuple[str, Path]],
+    image_dirs: list[Path],
+    output_file: Path,
+    include_source_in_label: bool,
+) -> list[dict[str, Any]]:
     reference_extraction_dir = reference_dir / "extraction"
     reference_audit_dir = reference_dir / "audit_results"
     if not reference_extraction_dir.exists():
@@ -153,11 +256,15 @@ def build_manifest(
         stem = extraction_path.stem
         audit_path = reference_audit_dir / extraction_path.name
         reference_extraction = read_json(extraction_path)
-        reference_audit = normalize_audit_fields(read_json(audit_path)) if audit_path.exists() else None
+        reference_audit = normalize_audit_fields(read_json(audit_path), reference_extraction) if audit_path.exists() else None
+        label = readable_label(stem)
+        if include_source_in_label:
+            label = f"{reference_label} / {label}"
         receipts.append(
             {
                 "stem": stem,
-                "label": readable_label(stem),
+                "label": label,
+                "referenceSource": reference_label,
                 "image": find_receipt_image(stem, image_dirs, output_file),
                 "reference": {
                     "extractionPath": extraction_path.as_posix(),
@@ -173,18 +280,7 @@ def build_manifest(
                 ],
             }
         )
-
-    return {
-        "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
-        "referenceDir": reference_dir.as_posix(),
-        "reviewSources": [
-            {"label": source_label, "path": source_dir.as_posix()}
-            for source_label, source_dir in review_sources
-        ],
-        "imageDirs": [path.as_posix() for path in image_dirs],
-        "graders": [{"name": grader.name, "comment": grader.comment} for grader in RECEIPT_GRADERS],
-        "receipts": receipts,
-    }
+    return receipts
 
 
 def readable_label(stem: str) -> str:
@@ -830,6 +926,7 @@ def html_document(manifest: dict[str, Any]) -> str:
       ["math_error"],
       ["handwritten_x"],
       ["line_item_extraction_warning"],
+      ["handwritten_x_uncertain"],
       ["needs_audit"],
     ];
 
@@ -872,7 +969,7 @@ def html_document(manifest: dict[str, Any]) -> str:
     }}
 
     function isSelectableReceipt(receipt) {{
-      return Boolean(receipt.image) && receipt.runs.length > 0;
+      return Boolean(receipt.image) && sourceRuns(receipt).length > 0;
     }}
 
     function selectableReceipts() {{
@@ -883,7 +980,7 @@ def html_document(manifest: dict[str, Any]) -> str:
 
     function receiptOptionLabel(receipt) {{
       const merchant = receipt.reference?.extraction?.merchant;
-      const runCount = receipt.runs.length;
+      const runCount = sourceRuns(receipt).length;
       const runSuffix = `${{runCount}} run${{runCount === 1 ? "" : "s"}}`;
       if (merchant) {{
         return `${{merchant}} — ${{receipt.label}} (${{runSuffix}})`;
@@ -905,6 +1002,19 @@ def html_document(manifest: dict[str, Any]) -> str:
       state.runIndex = 0;
       syncReceiptPicker();
       renderMain();
+    }}
+
+    function ensureReceiptForActiveSource() {{
+      const receipt = currentReceipt();
+      if (receipt && isSelectableReceipt(receipt)) return true;
+
+      const candidates = selectableReceipts();
+      state.runIndex = 0;
+      state.compareAll = false;
+      if (!candidates.length) return false;
+
+      state.receiptIndex = candidates[0].index;
+      return true;
     }}
 
     function normalize(value) {{
@@ -1461,6 +1571,7 @@ actual:   ${{escapeHtml(formatValue(grade.actual))}}</div>
 
     function renderControls() {{
       const receipt = currentReceipt();
+      const reviewableReceipts = selectableReceipts();
 
       sourceSelect.innerHTML = "";
       if (SOURCES.length > 1) {{
@@ -1478,6 +1589,15 @@ actual:   ${{escapeHtml(formatValue(grade.actual))}}</div>
       sourceSelect.value = String(state.sourceIndex);
       sourceSelect.disabled = SOURCES.length < 2;
 
+      receiptSelect.innerHTML = reviewableReceipts.map(({{ receipt, index }}) => `
+        <option value="${{index}}">${{escapeHtml(receiptOptionLabel(receipt))}}</option>
+      `).join("");
+
+      receiptOptions.innerHTML = reviewableReceipts.map(({{ receipt }}) =>
+        `<option value="${{escapeHtml(receipt.label)}}"></option>`
+      ).join("");
+      syncReceiptPicker();
+
       const runs = sourceRuns(receipt);
       if (runs.length < 2) state.compareAll = false;
       if (state.runIndex >= runs.length) state.runIndex = 0;
@@ -1489,6 +1609,7 @@ actual:   ${{escapeHtml(formatValue(grade.actual))}}</div>
         runSelect.append(option);
         runSelect.disabled = true;
         compareAll.disabled = true;
+        compareAll.checked = false;
       }} else {{
         compareAll.disabled = runs.length < 2;
         compareAll.checked = state.compareAll && runs.length > 1;
@@ -1504,6 +1625,12 @@ actual:   ${{escapeHtml(formatValue(grade.actual))}}</div>
     }}
 
     function renderMain() {{
+      if (!ensureReceiptForActiveSource()) {{
+        const sourceLabel = activeSourceLabel();
+        content.innerHTML = `<div class="empty-state">No receipts with saved system runs found in ${{escapeHtml(sourceLabel === null ? "any review source" : `review source "${{sourceLabel}}"`)}}.</div>`;
+        return;
+      }}
+
       const receipt = currentReceipt();
       document.getElementById("receiptTitle").textContent = receipt.label;
       renderControls();
@@ -1512,7 +1639,7 @@ actual:   ${{escapeHtml(formatValue(grade.actual))}}</div>
 
       if (!currentRun()) {{
         const sourceLabel = activeSourceLabel();
-        content.innerHTML = `<div class="empty-state">No saved system run found in ${{escapeHtml(sourceLabel === null ? "any review source" : `review source "${{sourceLabel}}"`)}} for this train reference.</div>`;
+        content.innerHTML = `<div class="empty-state">No saved system run found in ${{escapeHtml(sourceLabel === null ? "any review source" : `review source "${{sourceLabel}}"`)}} for this reference.</div>`;
         return;
       }}
 
@@ -1561,14 +1688,6 @@ actual:   ${{escapeHtml(formatValue(grade.actual))}}</div>
         return;
       }}
 
-      receiptSelect.innerHTML = reviewableReceipts.map(({{ receipt, index }}) => `
-        <option value="${{index}}">${{escapeHtml(receiptOptionLabel(receipt))}}</option>
-      `).join("");
-
-      receiptOptions.innerHTML = reviewableReceipts.map(({{ receipt }}) =>
-        `<option value="${{escapeHtml(receipt.label)}}"></option>`
-      ).join("");
-
       state.receiptIndex = reviewableReceipts[0].index;
       syncReceiptPicker();
 
@@ -1584,6 +1703,7 @@ actual:   ${{escapeHtml(formatValue(grade.actual))}}</div>
       sourceSelect.addEventListener("change", event => {{
         state.sourceIndex = Number(event.target.value);
         state.runIndex = 0;
+        state.compareAll = false;
         renderMain();
       }});
 
@@ -1639,13 +1759,20 @@ actual:   ${{escapeHtml(formatValue(grade.actual))}}</div>
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build a static receipt review comparison viewer.")
-    parser.add_argument("--reference-dir", default="outputs/train_reference")
+    parser.add_argument(
+        "--reference-dir",
+        action="append",
+        help=(
+            "Reference source as 'label=path' or plain 'path'. Repeat to include multiple reference sets. "
+            "Defaults to outputs/train_reference plus every outputs/<label>-reference directory."
+        ),
+    )
     parser.add_argument(
         "--reviews-dir",
         action="append",
         help=(
             "Review source as 'label=path' or plain 'path'. Repeat to compare multiple saved runs. "
-            "Defaults to outputs/reviews plus every snapshot under outputs/runs/."
+            "Defaults to outputs/reviews, every snapshot under outputs/runs/, and direct batch output dirs."
         ),
     )
     parser.add_argument("--image-dir", action="append", default=["data/train", "data/test"])
@@ -1657,10 +1784,15 @@ def main() -> None:
         if args.reviews_dir
         else default_review_sources()
     )
+    reference_sources = (
+        [parse_reference_source(value) for value in args.reference_dir]
+        if args.reference_dir
+        else default_reference_sources()
+    )
     output_file = Path(args.output)
     output_file.parent.mkdir(parents=True, exist_ok=True)
     manifest = build_manifest(
-        reference_dir=Path(args.reference_dir),
+        reference_sources=reference_sources,
         review_sources=review_sources,
         image_dirs=[Path(path) for path in args.image_dir],
         output_file=output_file,

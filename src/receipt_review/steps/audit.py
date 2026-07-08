@@ -146,6 +146,7 @@ def deterministic_checks_note(
     math_problems: list[str],
     line_item_extraction_warning: bool,
     warning_problems: list[str],
+    handwritten_x_uncertain: bool,
     receipt_details: ReceiptDetails,
 ) -> str:
     amount_note = f"total={receipt_details.total!r} limit={AUDIT_TOTAL_LIMIT} -> amount_over_limit={amount_over_limit}"
@@ -167,7 +168,15 @@ def deterministic_checks_note(
         f"line_item_extraction_warning={line_item_extraction_warning}"
         + (f" ({'; '.join(warning_problems)})" if warning_problems else " (item lines consistent)")
     )
-    return f"Deterministic checks: {amount_note}; {math_note}; {warning_note}."
+    handwritten_x_uncertain_note = (
+        f"handwritten_x_uncertain={handwritten_x_uncertain}"
+        + (
+            " (handwritten_x_present is null/missing: X presence not visually confirmed)"
+            if handwritten_x_uncertain
+            else " (handwritten_x_present visually confirmed or denied)"
+        )
+    )
+    return f"Deterministic checks: {amount_note}; {math_note}; {warning_note}; {handwritten_x_uncertain_note}."
 
 
 def judge_receipt_for_audit(
@@ -201,6 +210,7 @@ def compose_audit_decision(receipt_details: ReceiptDetails, judgment: AuditJudgm
     amount_over_limit = check_amount_over_limit(receipt_details)
     math_error, math_problems = check_math_error(receipt_details)
     line_item_extraction_warning, warning_problems = check_line_item_extraction_warning(receipt_details)
+    handwritten_x_uncertain = receipt_details.handwritten_x_present is None
     handwritten_x = (
         receipt_details.handwritten_x_present is True
         if "handwritten_x_present" in receipt_details.model_fields_set
@@ -223,6 +233,7 @@ def compose_audit_decision(receipt_details: ReceiptDetails, judgment: AuditJudgm
             math_problems=math_problems,
             line_item_extraction_warning=line_item_extraction_warning,
             warning_problems=warning_problems,
+            handwritten_x_uncertain=handwritten_x_uncertain,
             receipt_details=receipt_details,
         )
     )
@@ -233,6 +244,7 @@ def compose_audit_decision(receipt_details: ReceiptDetails, judgment: AuditJudgm
         math_error=math_error,
         handwritten_x=handwritten_x,
         line_item_extraction_warning=line_item_extraction_warning,
+        handwritten_x_uncertain=handwritten_x_uncertain,
         reasoning=reasoning,
         needs_audit=needs_audit,
     )
