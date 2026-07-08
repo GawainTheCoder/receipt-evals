@@ -53,6 +53,26 @@ The remaining misses are isolated to `line_item_extraction_warning`, which is a
 data-quality signal for item extraction noise and is intentionally excluded
 from `needs_audit`.
 
+## V1.1 Milestone: gpt-5.4-mini Extraction
+
+Extraction moved from `gpt-5.4-nano` to `gpt-5.4-mini` (config default) after
+the X-recall eval showed nano missing most handwritten X marks. Scored with
+mini extraction (run `outputs/runs/mini-extraction-20260708`):
+
+```text
+train (21 receipts vs outputs/train_reference):        186/189
+test-batch-10 (10 receipts vs its reference):           90/90
+X-recall eval (13 positives, 13 negatives, 3 repeats):  37/39 detected,
+                                                        0/39 false positives,
+                                                        0/78 null flags
+```
+
+The only train misses remain `line_item_extraction_warning` (3/21, data-quality
+signal). Cost of the bump, measured on real extractions (~2,270 input + ~130
+output tokens per receipt) at 2026-07 OpenAI list prices (nano $0.20/$1.25,
+mini $0.75/$4.50 per 1M tokens): about $0.0006 -> $0.0023 per receipt, or
+$0.62 -> $2.28 per 1,000 receipts.
+
 ## Setup
 
 ```bash
@@ -153,31 +173,28 @@ LLM calls, and `--fail-under 0.8` to make repeat-level recall a gate. The COCO
 annotations are used only to select and label eval images; the system under
 test never sees them.
 
-### Baseline (2026-07-08, gpt-5.4-nano, seed 0, 3 repeats)
+### Results history (2026-07-08, seed 0, 3 repeats, 13 positives + 13 negatives)
 
-Run `x-recall-20260708-175926` over 13 positives and 13 negatives:
+| Metric | nano baseline | nano + prompt tweak | mini (adopted) |
+|---|---|---|---|
+| Repeat-level recall | 12/39 | 7/39 | 37/39 |
+| Image recall (any repeat) | 7/13 | 6/13 | 13/13 |
+| Image recall (majority) | 4/13 | 1/13 | 12/13 |
+| Precision | 12/14 | 7/9 | 37/37 |
+| False positives | 2/39 | 2/39 | 0/39 |
+| Null flags | 21/78 | 15/78 | 0/78 |
+| Positives detected 3/3 | 1/13 | 0/13 | 12/13 |
+| Flaky images | 15/26 | 14/26 | 1/26 |
 
-```text
-repeat-level recall:            30.8%
-image-level recall (any):       53.8%
-image-level recall (majority):  30.8%
-precision:                      85.7%
-false-positive rate:             5.1%
-null flags:                     21/78 extractions
-```
+Runs: `x-recall-20260708-175926` (nano), `x-recall-20260708-182330` (prompt
+tweak, reverted - margin/corner and null-tightening hints moved nothing
+outside noise), `x-recall-20260708-183339` (mini, now the config default).
 
-The dominant failure mode is variance, not blindness: 15 of 26 images gave
-inconsistent answers across identical repeats, and only 1 of 13 positives was
-detected in all three. The model also over-uses `null` ("too unclear to
-tell") on legible scans, and its one false-positive pattern is the printed
-`Name: X____` signature line the prompt already excludes. This points at
-extraction-model capability rather than instructions.
+Nano's dominant failure mode was variance, not blindness: identical repeats
+gave different answers on 15/26 images, and it answered `null` ("too unclear
+to tell") on 21/78 legible scans. Mini removed the nulls entirely and its one
+remaining weak spot is the faintest X in the set
+(`Tundra-gas_20241213_204335_Raven_Scan_7`, detected 1/3).
 
-Planned next steps, each measured as a fresh eval run against this baseline:
-
-1. Prompt tweak (e.g. X marks are usually circled in a margin or corner) -
-   cheap, expectations modest.
-2. Extraction model bump (`RECEIPT_EXTRACTION_MODEL=gpt-5.4-mini`) - the
-   flakiness pattern is the strongest signal this is the real fix.
-3. Once recall is acceptable, add `--fail-under` to the standard workflow as a
-   regression gate.
+Next step: once recall stays stable across runs, adopt `--fail-under` as a
+standing regression gate in the standard workflow.
