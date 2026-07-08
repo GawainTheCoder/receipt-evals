@@ -21,6 +21,10 @@ instead, because on printed receipts they almost always indicate extraction
 noise rather than a receipt whose math is actually wrong. The warning is a
 data-quality signal and does not feed `needs_audit`.
 
+`handwritten_x_uncertain` is a data-quality signal for cases where extraction
+could not visually confirm or deny a handwritten X. Like
+`line_item_extraction_warning`, it does not feed `needs_audit`.
+
 ## V1 Milestone
 
 The current v1 milestone is captured in the tracked comparison viewer:
@@ -119,12 +123,61 @@ uv run python scripts/rerun_audits.py
 
 Snapshot a run with `cp -R outputs/reviews outputs/runs/<label>`. By default
 `scripts/build_receipt_review_viewer.py` includes `outputs/reviews` (labeled
-`current`) plus every snapshot under `outputs/runs/`, and the viewer gets a
-"Review source" selector to compare them side by side:
+`current`), every snapshot under `outputs/runs/`, and direct batch outputs like
+`outputs/test-batch-10`. It also includes reference sets from
+`outputs/train_reference` and `outputs/*-reference`, so a pair like
+`outputs/test-batch-10-reference` plus `outputs/test-batch-10` appears in the
+same viewer:
 
 ```bash
 uv run python scripts/build_receipt_review_viewer.py
 ```
 
-To pick sources explicitly, pass repeated `--reviews-dir` arguments in
-`label=path` form.
+To pick sources explicitly, pass repeated `--reference-dir` and `--reviews-dir`
+arguments in `label=path` form.
+
+## Evaluate Handwritten X Recall
+
+The X-recall eval measures whether the production extraction path sets
+`handwritten_x_present` on COCO-labeled X-positive images, with repeated
+extractions to expose model variability:
+
+```bash
+uv run python scripts/evaluate_x_recall.py
+```
+
+Defaults select all COCO X-positive train/test images plus the same number of
+sampled negatives, then run three extraction repeats per image. Use
+`--score-only outputs/<run-dir>` to re-score saved extraction JSONs without new
+LLM calls, and `--fail-under 0.8` to make repeat-level recall a gate. The COCO
+annotations are used only to select and label eval images; the system under
+test never sees them.
+
+### Baseline (2026-07-08, gpt-5.4-nano, seed 0, 3 repeats)
+
+Run `x-recall-20260708-175926` over 13 positives and 13 negatives:
+
+```text
+repeat-level recall:            30.8%
+image-level recall (any):       53.8%
+image-level recall (majority):  30.8%
+precision:                      85.7%
+false-positive rate:             5.1%
+null flags:                     21/78 extractions
+```
+
+The dominant failure mode is variance, not blindness: 15 of 26 images gave
+inconsistent answers across identical repeats, and only 1 of 13 positives was
+detected in all three. The model also over-uses `null` ("too unclear to
+tell") on legible scans, and its one false-positive pattern is the printed
+`Name: X____` signature line the prompt already excludes. This points at
+extraction-model capability rather than instructions.
+
+Planned next steps, each measured as a fresh eval run against this baseline:
+
+1. Prompt tweak (e.g. X marks are usually circled in a margin or corner) -
+   cheap, expectations modest.
+2. Extraction model bump (`RECEIPT_EXTRACTION_MODEL=gpt-5.4-mini`) - the
+   flakiness pattern is the strongest signal this is the real fix.
+3. Once recall is acceptable, add `--fail-under` to the standard workflow as a
+   regression gate.

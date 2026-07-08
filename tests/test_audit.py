@@ -257,7 +257,27 @@ class DeterministicAuditChecksTest(unittest.TestCase):
         decision = compose_audit_decision(receipt, judgment)
 
         self.assertTrue(decision.handwritten_x)
+        self.assertFalse(decision.handwritten_x_uncertain)
         self.assertTrue(decision.needs_audit)
+
+    def test_handwritten_x_present_false_overrides_judgment_without_uncertainty(self) -> None:
+        receipt = make_receipt(
+            total="10.00",
+            handwritten_notes=["X"],
+            handwritten_x_present=False,
+        )
+        judgment = AuditJudgment(
+            not_travel_related=False,
+            handwritten_x=True,
+            reasoning="Legacy note fallback saw an X.",
+        )
+
+        decision = compose_audit_decision(receipt, judgment)
+
+        self.assertFalse(decision.handwritten_x)
+        self.assertFalse(decision.handwritten_x_uncertain)
+        self.assertFalse(decision.needs_audit)
+        self.assertIn("handwritten_x_uncertain=False", decision.reasoning)
 
     def test_handwritten_x_present_null_blocks_notes_fallback(self) -> None:
         receipt = make_receipt(
@@ -274,7 +294,9 @@ class DeterministicAuditChecksTest(unittest.TestCase):
         decision = compose_audit_decision(receipt, judgment)
 
         self.assertFalse(decision.handwritten_x)
+        self.assertTrue(decision.handwritten_x_uncertain)
         self.assertFalse(decision.needs_audit)
+        self.assertIn("handwritten_x_uncertain=True", decision.reasoning)
 
     def test_legacy_receipt_without_handwritten_x_present_uses_judgment(self) -> None:
         receipt = make_receipt(
@@ -290,7 +312,26 @@ class DeterministicAuditChecksTest(unittest.TestCase):
         decision = compose_audit_decision(receipt, judgment)
 
         self.assertTrue(decision.handwritten_x)
+        self.assertTrue(decision.handwritten_x_uncertain)
         self.assertTrue(decision.needs_audit)
+
+    def test_handwritten_x_uncertain_alone_does_not_feed_needs_audit(self) -> None:
+        receipt = make_receipt(
+            total="10.00",
+            handwritten_notes=[],
+            handwritten_x_present=None,
+        )
+        judgment = AuditJudgment(
+            not_travel_related=False,
+            handwritten_x=False,
+            reasoning="No policy flags.",
+        )
+
+        decision = compose_audit_decision(receipt, judgment)
+
+        self.assertTrue(decision.handwritten_x_uncertain)
+        self.assertFalse(decision.handwritten_x)
+        self.assertFalse(decision.needs_audit)
 
     def test_line_item_extraction_warning_does_not_feed_needs_audit(self) -> None:
         receipt = make_receipt(
@@ -331,6 +372,21 @@ class DeterministicAuditChecksTest(unittest.TestCase):
         self.assertTrue(decision.line_item_extraction_warning)
         self.assertIn("line_item_extraction_warning", decision.model_dump())
         self.assertNotIn("item_extraction_warning", decision.model_dump())
+
+    def test_audit_decision_accepts_legacy_missing_handwritten_x_uncertain(self) -> None:
+        decision = AuditDecision.model_validate(
+            {
+                "not_travel_related": False,
+                "amount_over_limit": False,
+                "math_error": False,
+                "handwritten_x": False,
+                "line_item_extraction_warning": False,
+                "reasoning": "legacy saved audit",
+                "needs_audit": False,
+            }
+        )
+
+        self.assertFalse(decision.handwritten_x_uncertain)
 
     def test_receipt_details_accepts_legacy_extraction_without_handwritten_x_present(self) -> None:
         receipt = ReceiptDetails.model_validate(
