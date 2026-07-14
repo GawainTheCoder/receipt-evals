@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "description": "X-heavy review batch: ten COCO X-positive train receipts plus five deliberately difficult X-negative train receipts.",
+  "reference_status": "COCO X labels only; extraction and audit outputs are unreviewed.",
+  "sealed_holdout": false,
+  "selection": [
+    {
+      "image_path": "data/train/Nissan_20250205_121533_Raven_Scan_3_jpeg.rf.c6781dcbf6755687c9e59f62a8a47ac3.jpg",
+      "coco_x_positive": true,
+      "selection_reason": "Unreferenced train X-positive"
+    },
+    {
+      "image_path": "data/train/Nissan_20250205_121534_Raven_Scan_6_jpeg.rf.94db252faabe125cb2b0dc642244afcf.jpg",
+      "coco_x_positive": true,
+      "selection_reason": "Unreferenced train X-positive"
+    },
+    {
+      "image_path": "data/train/Nissan_20250205_121921_Raven_Scan_3_jpeg.rf.2a43e27b2e40cfdb44b222ff7831e5db.jpg",
+      "coco_x_positive": true,
+      "selection_reason": "Unreferenced train X-positive"
+    },
+    {
+      "image_path": "data/train/Nissan_20250205_122221_Raven_Scan_2_jpeg.rf.8f9727d1f5f95b69f3fb0fdf5dddaa28.jpg",
+      "coco_x_positive": true,
+      "selection_reason": "Unreferenced train X-positive"
+    },
+    {
+      "image_path": "data/train/Nissan_20250205_122222_Raven_Scan_10_jpeg.rf.1a9bb7518da8690d7e90bca75507e456.jpg",
+      "coco_x_positive": true,
+      "selection_reason": "Unreferenced train X-positive"
+    },
+    {
+      "image_path": "data/train/Nissan_20250205_122628_Raven_Scan_2_jpeg.rf.25be5a571c9741dc12e6e38c5a561550.jpg",
+      "coco_x_positive": true,
+      "selection_reason": "Unreferenced train X-positive"
+    },
+    {
+      "image_path": "data/train/Nissan_20250205_122628_Raven_Scan_4_jpeg.rf.af314df10e5e4b8e5f99a3a6260fab49.jpg",
+      "coco_x_positive": true,
+      "selection_reason": "Unreferenced train X-positive"
+    },
+    {
+      "image_path": "data/train/Sequoia-gas_20241213_194920_Raven_Scan_12_jpeg.rf.ecf5697382cbae11b1eb08a197d930d5.jpg",
+      "coco_x_positive": true,
+      "selection_reason": "Unreferenced train X-positive"
+    },
+    {
+      "image_path": "data/train/Sequoia-gas_20241213_194920_Raven_Scan_14_jpeg.rf.9ec81f6789a760e39bb38f0872ffe67f.jpg",
+      "coco_x_positive": true,
+      "selection_reason": "Unreferenced train X-positive"
+    },
+    {
+      "image_path": "data/train/Sequoia-gas_20241213_195518_Raven_Scan_3_jpeg.rf.1f187e3a6199196f4f7926ea5f55a6e4.jpg",
+      "coco_x_positive": true,
+      "selection_reason": "Unreferenced train X-positive"
+    },
+    {
+      "image_path": "data/train/Tundra_20241213_202735_Raven_Scan_3_jpeg.rf.5a3f6c027e731fe273b56e55001b2379.jpg",
+      "coco_x_positive": false,
+      "selection_reason": "Adversarial negative: printed Name: X signature line caused nano false positives"
+    },
+    {
+      "image_path": "data/train/Retail_20240605_163710_Raven_Scan_2_jpeg.rf.f4c9b3875b4609a0256b4578798f9cdc.jpg",
+      "coco_x_positive": false,
+      "selection_reason": "Adversarial negative: non-travel retail receipt with handwriting and drawn-line annotations"
+    },
+    {
+      "image_path": "data/train/Sequoia_20241213_193054_Raven_Scan_4_jpeg.rf.6049585c6d01c6278ee0b692aba19dff.jpg",
+      "coco_x_positive": false,
+      "selection_reason": "Adversarial negative: non-travel receipt with handwriting and signature-area annotations"
+    },
+    {
+      "image_path": "data/train/Hardware_20240605_163908_Raven_Scan_3_jpeg.rf.237e1cb993d9f01ff13e943d64446a51.jpg",
+      "coco_x_positive": false,
+      "selection_reason": "Mixed negative: non-travel hardware receipt"
+    },
+    {
+      "image_path": "data/train/IndianStore_20240608_114940_Raven_Scan_1_jpeg.rf.40561dbb69dc013fef1706b90d4e26ec.jpg",
+      "coco_x_positive": false,
+      "selection_reason": "Mixed negative: non-travel long-form IndianStore receipt"
+    }
+  ]
+}

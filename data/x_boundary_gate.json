@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "description": "Variance-aware handwritten-X boundary gate: all COCO X-positive images plus five deliberately difficult X-negative receipts.",
+  "repeats": 5,
+  "thresholds": {
+    "repeat_recall_min": 0.9,
+    "repeat_false_positive_rate_max": 0.05,
+    "majority_image_recall_min": 1.0,
+    "positive_detection_rate_min": 0.8,
+    "critical_positive_detection_rate_min": 1.0,
+    "mixed_negative_detection_rate_max": 0.2,
+    "critical_negative_detection_rate_max": 0.0
+  },
+  "critical_positive_stems": [
+    "Tundra-gas_20241213_204335_Raven_Scan_6_jpeg.rf.8eb66a093287543b73c9df49d9e968b5",
+    "Tundra-gas_20241213_204335_Raven_Scan_7_jpeg.rf.633afab0f048d51329078497a410a115"
+  ],
+  "hard_negatives": [
+    {
+      "path": "data/train/Tundra_20241213_202735_Raven_Scan_3_jpeg.rf.5a3f6c027e731fe273b56e55001b2379.jpg",
+      "role": "critical_negative",
+      "reason": "Printed Name: X field must not be treated as a handwritten X."
+    },
+    {
+      "path": "data/train/Sequoia_20241213_193054_Raven_Scan_4_jpeg.rf.6049585c6d01c6278ee0b692aba19dff.jpg",
+      "role": "critical_negative",
+      "reason": "Previously unstable printed Name: X false-positive boundary case."
+    },
+    {
+      "path": "data/train/Retail_20240605_163710_Raven_Scan_2_jpeg.rf.f4c9b3875b4609a0256b4578798f9cdc.jpg",
+      "role": "mixed_negative",
+      "reason": "Non-gas retail receipt without a handwritten X."
+    },
+    {
+      "path": "data/train/Hardware_20240605_163908_Raven_Scan_3_jpeg.rf.237e1cb993d9f01ff13e943d64446a51.jpg",
+      "role": "mixed_negative",
+      "reason": "Hardware receipt without a handwritten X."
+    },
+    {
+      "path": "data/train/IndianStore_20240608_114940_Raven_Scan_1_jpeg.rf.40561dbb69dc013fef1706b90d4e26ec.jpg",
+      "role": "mixed_negative",
+      "reason": "Long retail receipt without a handwritten X."
+    }
+  ]
+}

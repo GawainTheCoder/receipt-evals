@@ -1137,6 +1137,10 @@ def html_document(manifest: dict[str, Any]) -> str:
       return label.replace(/\\.json$/, "").replace(/_jpeg\\.rf\\.[a-f0-9]+/, "");
     }}
 
+    function referenceColumnLabel(receipt = currentReceipt()) {{
+      return receipt?.referenceSource ? `Reference: ${{receipt.referenceSource}}` : "Reference";
+    }}
+
     function renderComparisonTable(rows) {{
       const visibleRows = state.diffOnly ? rows.filter(row => !row.matches) : rows;
       if (!visibleRows.length) {{
@@ -1152,7 +1156,7 @@ def html_document(manifest: dict[str, Any]) -> str:
               <tr>
                 <th>Status</th>
                 <th>Field</th>
-                <th>Train reference</th>
+                <th>${{escapeHtml(referenceColumnLabel())}}</th>
                 ${{runHeaders.map(label => `<th>${{escapeHtml(runColumnLabel(label))}}</th>`).join("")}}
               </tr>
             </thead>
@@ -1205,7 +1209,7 @@ def html_document(manifest: dict[str, Any]) -> str:
             <table>
               <thead>
                 <tr>
-                  <th>Train reference</th>
+                  <th>${{escapeHtml(referenceColumnLabel(receipt))}}</th>
                   ${{runs.map(run => `<th>${{escapeHtml(runDisplayLabel(run))}}</th>`).join("")}}
                 </tr>
               </thead>
@@ -1501,7 +1505,7 @@ actual:   ${{escapeHtml(formatValue(grade.actual))}}</div>
           <h3 class="section-title">Extraction JSON</h3>
           <div class="raw-grid">
             <div class="raw-block">
-              <div class="raw-title">Train reference</div>
+              <div class="raw-title">${{escapeHtml(referenceColumnLabel(receipt))}}</div>
               <pre>${{escapeHtml(JSON.stringify(receipt.reference.extraction, null, 2))}}</pre>
             </div>
             ${{runs.map(run => `
@@ -1516,7 +1520,7 @@ actual:   ${{escapeHtml(formatValue(grade.actual))}}</div>
           <h3 class="section-title">Audit JSON</h3>
           <div class="raw-grid">
             <div class="raw-block">
-              <div class="raw-title">Train reference</div>
+              <div class="raw-title">${{escapeHtml(referenceColumnLabel(receipt))}}</div>
               <pre>${{escapeHtml(JSON.stringify(receipt.reference.audit, null, 2))}}</pre>
             </div>
             ${{runs.map(run => `
@@ -1679,7 +1683,7 @@ actual:   ${{escapeHtml(formatValue(grade.actual))}}</div>
         `${{MANIFEST.receipts.reduce((total, receipt) => total + receipt.runs.length, 0)}} system runs`;
 
       if (!MANIFEST.receipts.length) {{
-        content.innerHTML = `<div class="empty-state">No train references found.</div>`;
+        content.innerHTML = `<div class="empty-state">No references found.</div>`;
         return;
       }}
 
