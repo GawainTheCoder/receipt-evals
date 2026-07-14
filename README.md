@@ -156,6 +156,19 @@ uv run python scripts/build_receipt_review_viewer.py
 To pick sources explicitly, pass repeated `--reference-dir` and `--reviews-dir`
 arguments in `label=path` form.
 
+## Review the X-Heavy Batch
+
+Build the dedicated one-sided viewer for the 15 receipts in
+`data/x_heavy_batch.json`. It shows the receipt image, COCO X label, extraction,
+and audit output from `outputs/x-heavy-batch` without loading manually curated
+reference files or producing grades:
+
+```bash
+uv run python scripts/build_x_heavy_viewer.py
+```
+
+Open `outputs/x-heavy-batch/viewer.html` after generation.
+
 ## Evaluate Handwritten X Recall
 
 The X-recall eval measures whether the production extraction path sets
@@ -172,6 +185,45 @@ sampled negatives, then run three extraction repeats per image. Use
 LLM calls, and `--fail-under 0.8` to make repeat-level recall a gate. The COCO
 annotations are used only to select and label eval images; the system under
 test never sees them.
+
+## Run the Variance-Aware X Boundary Gate
+
+The strict diagnostic X regression gate uses all 13 COCO X-positive receipts
+and five fixed hard negatives. Run it when changing the extraction model,
+prompt, or image handling—not as the project's general release gate. It runs
+each image five times so a single lucky result cannot hide an unstable decision
+boundary:
+
+```bash
+uv run python scripts/evaluate_x_boundary.py
+```
+
+The gate requires at least 90% repeat-level recall, at most 5% repeat-level
+false positives, and 100% majority-vote image recall. Ordinary positives must
+be detected at least 4/5 times. The two X-only audit cases must be detected 5/5,
+the two printed-X boundary cases must remain 0/5, and each mixed negative may
+fire at most 1/5. Cases and thresholds are versioned in
+`data/x_boundary_gate.json`. Re-score a saved run without API calls with:
+
+```bash
+uv run python scripts/evaluate_x_boundary.py --score-only outputs/x_boundary/<run>
+```
+
+For a cheaper preflight while iterating on this boundary, use the targeted
+probe manifest. It concentrates repeats on the two printed-X negatives and
+four critical positives, including the two circled-X cases:
+
+```bash
+uv run python scripts/evaluate_x_boundary.py \
+  --manifest data/x_boundary_probe.json \
+  --output-dir outputs/x_boundary_probe
+```
+
+The first gate run (`x-boundary-20260714-200347`) failed narrowly: all 65
+positive repeats passed and 24/25 negative repeats passed, but the critical
+Sequoia printed-X case fired once in five repeats. The strict per-case boundary
+therefore failed even though aggregate recall (100%), false-positive rate (4%),
+and majority image recall (100%) all passed.
 
 ### Results history (2026-07-08, seed 0, 3 repeats, 13 positives + 13 negatives)
 

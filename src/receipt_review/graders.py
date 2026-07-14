@@ -228,27 +228,27 @@ RECEIPT_GRADERS = (
     ),
     Grader(
         name="needs_audit_match",
-        comment="Passes when system needs_audit exactly matches the train reference.",
+        comment="Passes when system needs_audit exactly matches the selected reference.",
         grade=audit_field_match("needs_audit"),
     ),
     Grader(
         name="not_travel_related_match",
-        comment="Passes when system not_travel_related exactly matches the train reference.",
+        comment="Passes when system not_travel_related exactly matches the selected reference.",
         grade=audit_field_match("not_travel_related"),
     ),
     Grader(
         name="amount_over_limit_match",
-        comment="Passes when system amount_over_limit exactly matches the train reference.",
+        comment="Passes when system amount_over_limit exactly matches the selected reference.",
         grade=audit_field_match("amount_over_limit"),
     ),
     Grader(
         name="math_error_match",
-        comment="Passes when system math_error exactly matches the train reference.",
+        comment="Passes when system math_error exactly matches the selected reference.",
         grade=audit_field_match("math_error"),
     ),
     Grader(
         name="handwritten_x_match",
-        comment="Passes when system handwritten_x exactly matches the train reference.",
+        comment="Passes when system handwritten_x exactly matches the selected reference.",
         grade=audit_field_match("handwritten_x"),
     ),
     Grader(

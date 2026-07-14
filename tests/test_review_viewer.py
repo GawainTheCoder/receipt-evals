@@ -7,11 +7,19 @@ from pathlib import Path
 from scripts.build_receipt_review_viewer import (
     default_reference_sources,
     default_review_sources,
+    html_document,
     parse_reference_source,
 )
 
 
 class ReviewViewerSourceDiscoveryTest(unittest.TestCase):
+    def test_viewer_labels_the_selected_reference_source(self) -> None:
+        html = html_document({"receipts": [], "generatedAt": "test"})
+
+        self.assertIn("Reference: ${receipt.referenceSource}", html)
+        self.assertNotIn("<th>Train reference</th>", html)
+        self.assertNotIn("No train references found.", html)
+
     def test_parse_reference_source_derives_batch_label_from_path(self) -> None:
         self.assertEqual(
             parse_reference_source("outputs/test-batch-10-reference"),
