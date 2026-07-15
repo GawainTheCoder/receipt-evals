@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from enum import Enum
+
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 
@@ -33,6 +35,37 @@ class ReceiptDetails(StrictModel):
     total: str | None
     handwritten_notes: list[str]
     handwritten_x_present: bool | None = None
+
+
+class XVerificationDecision(str, Enum):
+    PRESENT = "present"
+    ABSENT = "absent"
+    UNCERTAIN = "uncertain"
+
+
+class XMarkType(str, Enum):
+    CIRCLED_HANDWRITTEN_X = "circled_handwritten_x"
+    STANDALONE_HANDWRITTEN_X = "standalone_handwritten_x"
+    PRINTED_FIELD_X = "printed_field_x"
+    SIGNATURE_OR_SCRIBBLE = "signature_or_scribble"
+    AMBIGUOUS_MARK = "ambiguous_mark"
+    NO_CANDIDATE = "no_candidate"
+
+
+class XMarkRegion(str, Enum):
+    TOP = "top"
+    MIDDLE = "middle"
+    BOTTOM = "bottom"
+    MULTIPLE = "multiple"
+    NONE = "none"
+
+
+class XVerificationResult(StrictModel):
+    """Independent visual judgment used by the shadow handwritten-X verifier."""
+
+    decision: XVerificationDecision
+    mark_type: XMarkType
+    region: XMarkRegion
 
 
 class AuditJudgment(StrictModel):
