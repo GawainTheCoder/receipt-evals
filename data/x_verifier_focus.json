@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "description": "Focused shadow-verifier probe: three unstable or critical positives and three printed-X/signature hard negatives.",
+  "repeats": 5,
+  "thresholds": {
+    "repeat_recall_min": 1.0,
+    "repeat_false_positive_rate_max": 0.0,
+    "majority_image_recall_min": 1.0,
+    "positive_detection_rate_min": 1.0,
+    "critical_positive_detection_rate_min": 1.0,
+    "mixed_negative_detection_rate_max": 0.0,
+    "critical_negative_detection_rate_max": 0.0
+  },
+  "positive_stems": [
+    "Nissan_20250205_121534_Raven_Scan_6_jpeg.rf.94db252faabe125cb2b0dc642244afcf",
+    "Tundra-gas_20241213_204335_Raven_Scan_6_jpeg.rf.8eb66a093287543b73c9df49d9e968b5",
+    "Tundra-gas_20241213_204335_Raven_Scan_7_jpeg.rf.633afab0f048d51329078497a410a115"
+  ],
+  "critical_positive_stems": [
+    "Nissan_20250205_121534_Raven_Scan_6_jpeg.rf.94db252faabe125cb2b0dc642244afcf",
+    "Tundra-gas_20241213_204335_Raven_Scan_6_jpeg.rf.8eb66a093287543b73c9df49d9e968b5",
+    "Tundra-gas_20241213_204335_Raven_Scan_7_jpeg.rf.633afab0f048d51329078497a410a115"
+  ],
+  "hard_negatives": [
+    {
+      "path": "data/train/Tundra_20241213_202735_Raven_Scan_3_jpeg.rf.5a3f6c027e731fe273b56e55001b2379.jpg",
+      "role": "critical_negative",
+      "reason": "Printed Name: X field must not be treated as a handwritten X."
+    },
+    {
+      "path": "data/train/Sequoia_20241213_193054_Raven_Scan_4_jpeg.rf.6049585c6d01c6278ee0b692aba19dff.jpg",
+      "role": "critical_negative",
+      "reason": "Signature above printed Name: X; false-positive in prior repeated runs."
+    },
+    {
+      "path": "data/train/Tundra_20241213_202735_Raven_Scan_1_jpeg.rf.80f6a0f79e558a051bdea1ae58b01ab5.jpg",
+      "role": "critical_negative",
+      "reason": "Signature above printed Name: X; false-positive in the combined 46-case repeats."
+    }
+  ]
+}

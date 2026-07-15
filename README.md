@@ -202,6 +202,70 @@ Sequoia printed-X case fired once in five repeats. The strict per-case boundary
 therefore failed even though aggregate recall (100%), false-positive rate (4%),
 and majority image recall (100%) all passed.
 
+## Run the Shadow Handwritten-X Verifier
+
+The shadow verifier is a separate, image-only decision. It is blind to the
+receipt extraction and audit answers, and it does not currently change
+`handwritten_x_present`, `handwritten_x`, `needs_audit`, or the production
+workflow. It receives the original receipt plus overlapping top, middle, and
+bottom crops at automatic image detail and returns a narrow structured result:
+`decision`, `mark_type`, and `region`.
+
+Run the six-case development probe with adaptive positive confirmation:
+
+```bash
+uv run python scripts/evaluate_x_verifier.py --confirm-positives
+```
+
+Run the full 13-positive/five-hard-negative boundary set with:
+
+```bash
+uv run python scripts/evaluate_x_verifier.py \
+  --confirm-positives \
+  --manifest data/x_boundary_gate.json
+```
+
+Run all 46 reference receipts five times with:
+
+```bash
+uv run python scripts/evaluate_reference_x_verifier.py --repeats 5
+```
+
+Reference runs are resumable without repeating completed calls. Pass the same
+repeat target and run directory, or a higher repeat target to extend a completed
+run:
+
+```bash
+uv run python scripts/evaluate_reference_x_verifier.py \
+  --repeats 5 \
+  --resume outputs/x_verifier_reference/<run>
+```
+
+The verifier prompt and deterministic decision policy are versioned separately.
+Policy v2 routes ambiguous model outputs and uncircled, non-header standalone-X
+judgments to `uncertain`; it does not reclassify them as absent. Circled-X
+judgments remain eligible in every region. This boundary reflects the current
+dataset: all 13 labeled X images contain header marks, while observed signature
+and punctuation false positives are uncircled candidates outside the header.
+
+### Shadow verifier results (2026-07-16, `gpt-5.4-mini`)
+
+| Run | Positive repeats | False-positive repeats | Uncertain | Result |
+|---|---:|---:|---:|---|
+| Focus, whole image only | 15/15 | 2/15 | 0 | fail |
+| Focus, contextual crops | 15/15 | 0/15 | 0 | pass |
+| Full boundary, contextual run 1 | 65/65 | 0/25 | 0 | pass |
+| Full boundary, contextual run 2 | 65/65 | 2/25 | 0 | fail |
+| Focus, same-model positive confirmation | 15/15 | 1/15 | 2 | fail |
+| 46-reference raw verifier decisions | 30/30 | 2/200 | 8 | diagnostic |
+| 46-reference policy v2 | 30/30 | 0/200 | 13 | shadow pass |
+
+The failed confirmation run demonstrates that repeating the same model is not
+an independent enough adjudicator by itself. Policy v2 achieves 100% recall and
+precision on the reference repeats by surfacing the disputed cases for review,
+not by proving them negative. Keep the verifier in shadow mode until the same
+policy passes a fresh boundary run and a genuinely held-out receipt set.
+
 ### Results history (2026-07-08, seed 0, 3 repeats, 13 positives + 13 negatives)
 
 | Metric | nano baseline | nano + prompt tweak | mini (adopted) |
