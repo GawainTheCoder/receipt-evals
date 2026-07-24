@@ -266,6 +266,62 @@ precision on the reference repeats by surfacing the disputed cases for review,
 not by proving them negative. Keep the verifier in shadow mode until the same
 policy passes a fresh boundary run and a genuinely held-out receipt set.
 
+## Inspect the Business Cost Model
+
+Build the interactive annual-cost comparison:
+
+```bash
+uv run python scripts/build_business_cost_report.py
+```
+
+Open `outputs/business_cost_report/index.html` to compare:
+
+1. The cookbook's hypothetical manual baseline.
+2. The current extraction-and-audit system.
+3. A counterfactual system with the shadow X verifier fused conservatively.
+
+The fused policy preserves every non-X audit flag and routes X disagreements or
+uncertainty to human review. It is evaluated from the five saved
+`combined-46-repeat-*` runs and the policy-v2 verifier records; it does not
+change the production workflow.
+
+The report starts with the cookbook's 1 million receipts/year, 5% audit
+prevalence, $2 review cost, $30 missed-audit cost, and $0.20 manual processing
+cost. Current and fused error rates come from the saved repeat evaluation. AI
+processing defaults come from a focused live three-receipt measurement:
+
+| Stage | Calls | Avg input | Avg cached input | Avg output | Avg latency | Avg cost |
+|---|---:|---:|---:|---:|---:|---:|
+| Extraction | 3 | 2,331.7 | 0 | 130.3 | 2.74s | $0.002335 |
+| Audit | 3 | 447.0 | 0 | 69.0 | 1.81s | $0.000646 |
+| Primary X verification | 3 | 3,667.0 | 0 | 25.7 | 2.02s | $0.002866 |
+| Confirmation | 1 | 3,693.0 | 2,816 | 27.0 | 1.26s | $0.000990 |
+
+The confirmation immediately repeated the same four-view verifier request, so
+prompt caching reduced its charged input cost. Costs use the 2026-07-23 standard
+`gpt-5.4-mini` prices saved in `data/api_cost_measurement.json`: $0.75/M input,
+$0.075/M cached input, and $4.50/M output. The visual report keeps all four stage
+costs editable because this focused sample is not a production traffic study.
+
+To repeat the live measurement before rebuilding:
+
+```bash
+uv run python scripts/measure_receipt_api_costs.py
+```
+
+To verify and refresh the tracked evidence snapshot from the saved ignored
+outputs before rebuilding:
+
+```bash
+uv run python scripts/build_business_cost_report.py --refresh-evidence
+```
+
+Do not read the resulting annual savings as a production forecast. The 46
+receipts are a deliberately difficult eval set, and its five repeats measure
+variance on the same images rather than independent population samples. The
+report exposes prevalence and costs as controls so the business assumptions can
+be replaced as real data becomes available.
+
 ### Results history (2026-07-08, seed 0, 3 repeats, 13 positives + 13 negatives)
 
 | Metric | nano baseline | nano + prompt tweak | mini (adopted) |

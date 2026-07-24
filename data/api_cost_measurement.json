@@ -1,0 +1,131 @@
+{
+  "artifacts": {
+    "calls": "outputs/api_cost_measurements/api-cost-20260723-164216/calls.jsonl",
+    "results": "outputs/api_cost_measurements/api-cost-20260723-164216/results.json",
+    "run_directory": "outputs/api_cost_measurements/api-cost-20260723-164216"
+  },
+  "call_count": 10,
+  "failed_call_count": 0,
+  "generated_at": "2026-07-23T16:42:37+05:00",
+  "measurement": {
+    "case_count": 3,
+    "case_ids": [
+      "x_positive_fuel",
+      "clear_fuel",
+      "complex_retail"
+    ],
+    "case_manifest": "data/cost_measurement_cases.json",
+    "confirmation_method": "One known X-positive case is called a second time explicitly to measure the conditional confirmation stage, regardless of the primary sample's stochastic verdict.",
+    "limitation": "This three-receipt focused sample measures real API usage and wall latency, but it is not a representative production traffic study.",
+    "models": {
+      "audit": "gpt-5.4-mini",
+      "confirmation": "gpt-5.4-mini",
+      "extraction": "gpt-5.4-mini",
+      "primary_verification": "gpt-5.4-mini"
+    },
+    "name": "focused receipt-review API cost sample",
+    "verifier_input_layout": "full receipt overview plus overlapping top, middle, and bottom crops"
+  },
+  "pricing": {
+    "gpt-5.4-mini": {
+      "cached_input_per_million": 0.075,
+      "input_per_million": 0.75,
+      "observed_at": "2026-07-23",
+      "output_per_million": 4.5,
+      "source": "https://developers.openai.com/api/docs/pricing"
+    }
+  },
+  "stages": {
+    "audit": {
+      "average_cached_input_tokens": 0.0,
+      "average_cost": 0.0006457500000000001,
+      "average_input_tokens": 447.0,
+      "average_latency_ms": 1808.490027999748,
+      "average_output_tokens": 69.0,
+      "average_reasoning_tokens": 0.0,
+      "average_total_tokens": 516.0,
+      "cache_write_tokens": 0,
+      "cached_input_tokens": 0,
+      "call_count": 3,
+      "failed_call_count": 0,
+      "input_tokens": 1341,
+      "maximum_latency_ms": 2257.1991670010902,
+      "minimum_latency_ms": 1399.8119169991696,
+      "output_tokens": 207,
+      "reasoning_tokens": 0,
+      "successful_call_count": 3,
+      "total_cost": 0.0019372500000000002,
+      "total_latency_ms": 5425.470083999244,
+      "total_tokens": 1548
+    },
+    "confirmation": {
+      "average_cached_input_tokens": 2816.0,
+      "average_cost": 0.0009904500000000001,
+      "average_input_tokens": 3693.0,
+      "average_latency_ms": 1256.9749590002175,
+      "average_output_tokens": 27.0,
+      "average_reasoning_tokens": 0.0,
+      "average_total_tokens": 3720.0,
+      "cache_write_tokens": 0,
+      "cached_input_tokens": 2816,
+      "call_count": 1,
+      "failed_call_count": 0,
+      "input_tokens": 3693,
+      "maximum_latency_ms": 1256.9749590002175,
+      "minimum_latency_ms": 1256.9749590002175,
+      "output_tokens": 27,
+      "reasoning_tokens": 0,
+      "successful_call_count": 1,
+      "total_cost": 0.0009904500000000001,
+      "total_latency_ms": 1256.9749590002175,
+      "total_tokens": 3720
+    },
+    "extraction": {
+      "average_cached_input_tokens": 0.0,
+      "average_cost": 0.00233525,
+      "average_input_tokens": 2331.6666666666665,
+      "average_latency_ms": 2741.595777999464,
+      "average_output_tokens": 130.33333333333334,
+      "average_reasoning_tokens": 0.0,
+      "average_total_tokens": 2462.0,
+      "cache_write_tokens": 0,
+      "cached_input_tokens": 0,
+      "call_count": 3,
+      "failed_call_count": 0,
+      "input_tokens": 6995,
+      "maximum_latency_ms": 3759.4129589997465,
+      "minimum_latency_ms": 2091.353624997282,
+      "output_tokens": 391,
+      "reasoning_tokens": 0,
+      "successful_call_count": 3,
+      "total_cost": 0.00700575,
+      "total_latency_ms": 8224.787333998393,
+      "total_tokens": 7386
+    },
+    "primary_verification": {
+      "average_cached_input_tokens": 0.0,
+      "average_cost": 0.0028657500000000002,
+      "average_input_tokens": 3667.0,
+      "average_latency_ms": 2017.4023606668925,
+      "average_output_tokens": 25.666666666666668,
+      "average_reasoning_tokens": 0.0,
+      "average_total_tokens": 3692.6666666666665,
+      "cache_write_tokens": 0,
+      "cached_input_tokens": 0,
+      "call_count": 3,
+      "failed_call_count": 0,
+      "input_tokens": 11001,
+      "maximum_latency_ms": 2574.725375001435,
+      "minimum_latency_ms": 1700.8746659994358,
+      "output_tokens": 77,
+      "reasoning_tokens": 0,
+      "successful_call_count": 3,
+      "total_cost": 0.00859725,
+      "total_latency_ms": 6052.2070820006775,
+      "total_tokens": 11078
+    }
+  },
+  "successful_call_count": 10,
+  "total_cost": 0.0185307,
+  "total_latency_ms": 20959.43945899853
+}

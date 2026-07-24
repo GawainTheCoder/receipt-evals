@@ -14,6 +14,7 @@ from receipt_review.llm.openai_client import (
     get_client,
     image_to_data_url,
 )
+from receipt_review.llm.telemetry import TelemetryCollector
 from receipt_review.schemas import (
     XMarkRegion,
     XMarkType,
@@ -128,6 +129,8 @@ def verify_handwritten_x(
     client: OpenAI | None = None,
     model: str | None = None,
     layout: InputLayout = "contextual",
+    telemetry: TelemetryCollector | None = None,
+    telemetry_stage: str = "primary_verification",
 ) -> XVerificationResult:
     """Judge handwritten-X presence independently of extraction and audit output."""
 
@@ -141,6 +144,8 @@ def verify_handwritten_x(
         schema_model=XVerificationResult,
         instructions=X_VERIFIER_INSTRUCTIONS,
         user_content=verifier_user_content(image_path, layout=layout),
+        telemetry=telemetry,
+        telemetry_stage=telemetry_stage,
     )
 
 

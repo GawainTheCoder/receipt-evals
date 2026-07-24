@@ -1,0 +1,54 @@
+{
+  "current_system": {
+    "false_negative": 1,
+    "false_positive": 1,
+    "true_negative": 54,
+    "true_positive": 174
+  },
+  "dataset": {
+    "decision_count": 230,
+    "name": "combined-46 repeat stability set",
+    "negative_decisions": 55,
+    "negative_receipts_per_repeat": 11,
+    "positive_decisions": 175,
+    "positive_receipts_per_repeat": 35,
+    "receipt_count": 46,
+    "repeat_count": 5,
+    "warning": "This is a deliberately difficult evaluation set with 76.1% audit prevalence. Its repeated decisions are not independent production samples."
+  },
+  "fused_system": {
+    "false_negative": 0,
+    "false_positive": 1,
+    "true_negative": 54,
+    "true_positive": 175
+  },
+  "fusion_policy": {
+    "description": "Keep every non-X audit flag. Route to review when extraction says X, when extraction is uncertain, or when the verifier says present or uncertain. Auto-clear the X boundary only when extraction and verifier both say absent.",
+    "name": "conservative review-on-disagreement",
+    "status": "counterfactual evaluation only; the production workflow remains unchanged"
+  },
+  "generated_at": "2026-07-23T16:20:39+05:00",
+  "sources": {
+    "references": [
+      "outputs/train_reference",
+      "outputs/batch-25-reference"
+    ],
+    "system_runs": [
+      "outputs/runs/combined-46-repeat-1",
+      "outputs/runs/combined-46-repeat-2",
+      "outputs/runs/combined-46-repeat-3",
+      "outputs/runs/combined-46-repeat-4",
+      "outputs/runs/combined-46-repeat-5"
+    ],
+    "verifier_records": "outputs/x_verifier_reference/x-verifier-policy-20260716-021145/records.jsonl"
+  },
+  "verifier": {
+    "calls_per_receipt": 1.1521739130434783,
+    "confirmation_calls": 35,
+    "final_routing_changes": 1,
+    "primary_calls": 230,
+    "total_calls": 265,
+    "uncertain_decisions": 13,
+    "x_disagreements": 17
+  }
+}
