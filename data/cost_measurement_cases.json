@@ -1,0 +1,23 @@
+{
+  "description": "Focused live sample for measuring each receipt-review model stage. It is intentionally small and is not an estimate of production traffic mix.",
+  "cases": [
+    {
+      "id": "x_positive_fuel",
+      "image": "data/train/Tundra-gas_20241213_204335_Raven_Scan_6_jpeg.rf.8eb66a093287543b73c9df49d9e968b5.jpg",
+      "measure_confirmation": true,
+      "reason": "Known X-positive fuel receipt; explicitly exercises the conditional confirmation path."
+    },
+    {
+      "id": "clear_fuel",
+      "image": "data/train/Gas_20240605_164059_Raven_Scan_1_jpeg.rf.39a75652a7cd6756f9e0dbe31aa76ddb.jpg",
+      "measure_confirmation": false,
+      "reason": "Clear fuel receipt representing an expected auto-clear path."
+    },
+    {
+      "id": "complex_retail",
+      "image": "data/train/IndianStore_20240608_114940_Raven_Scan_1_jpeg.rf.40561dbb69dc013fef1706b90d4e26ec.jpg",
+      "measure_confirmation": false,
+      "reason": "Longer retail receipt representing a more complex extraction and audit payload."
+    }
+  ]
+}

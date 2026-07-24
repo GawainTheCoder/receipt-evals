@@ -8,6 +8,7 @@ from openai import OpenAI
 from receipt_review.config import load_settings
 from receipt_review.schemas import ReceiptDetails, ReceiptItem
 from receipt_review.llm.openai_client import create_structured_response, get_client, image_to_data_url
+from receipt_review.llm.telemetry import TelemetryCollector
 
 
 EXTRACTION_INSTRUCTIONS = """
@@ -76,6 +77,8 @@ def extract_receipt_details(
     *,
     client: OpenAI | None = None,
     model: str | None = None,
+    telemetry: TelemetryCollector | None = None,
+    telemetry_stage: str = "extraction",
 ) -> ReceiptDetails:
     settings = load_settings()
     active_client = client or get_client(settings)
@@ -97,5 +100,7 @@ def extract_receipt_details(
                 "image_url": image_to_data_url(image_path),
             },
         ],
+        telemetry=telemetry,
+        telemetry_stage=telemetry_stage,
     )
     return normalize_extracted_receipt_details(receipt_details)

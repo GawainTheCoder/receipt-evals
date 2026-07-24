@@ -7,6 +7,7 @@ from openai import OpenAI
 from receipt_review.config import load_settings
 from receipt_review.schemas import AuditDecision, AuditJudgment, ReceiptDetails, ReceiptItem
 from receipt_review.llm.openai_client import create_structured_response, get_client
+from receipt_review.llm.telemetry import TelemetryCollector
 
 
 AUDIT_INSTRUCTIONS = """
@@ -184,6 +185,8 @@ def judge_receipt_for_audit(
     *,
     client: OpenAI | None = None,
     model: str | None = None,
+    telemetry: TelemetryCollector | None = None,
+    telemetry_stage: str = "audit",
 ) -> AuditJudgment:
     """Run only the LLM-judged audit fields: not_travel_related and handwritten_x."""
 
@@ -203,6 +206,8 @@ def judge_receipt_for_audit(
                 "text": receipt_details.model_dump_json(indent=2, exclude_unset=True),
             }
         ],
+        telemetry=telemetry,
+        telemetry_stage=telemetry_stage,
     )
 
 
@@ -255,6 +260,14 @@ def evaluate_receipt_for_audit(
     *,
     client: OpenAI | None = None,
     model: str | None = None,
+    telemetry: TelemetryCollector | None = None,
+    telemetry_stage: str = "audit",
 ) -> AuditDecision:
-    judgment = judge_receipt_for_audit(receipt_details, client=client, model=model)
+    judgment = judge_receipt_for_audit(
+        receipt_details,
+        client=client,
+        model=model,
+        telemetry=telemetry,
+        telemetry_stage=telemetry_stage,
+    )
     return compose_audit_decision(receipt_details, judgment)
